@@ -1,6 +1,4 @@
-import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../services/notification_history.dart';
 import '../services/notification_service.dart';
@@ -17,8 +15,6 @@ class NotificationScreen extends StatefulWidget {
 class _NotificationScreenState extends State<NotificationScreen>
     with WidgetsBindingObserver {
   late Future<List<UehNotification>> _notifications;
-  AuthorizationStatus? _permission;
-  String? _status;
 
   @override
   void initState() {
@@ -47,57 +43,11 @@ class _NotificationScreenState extends State<NotificationScreen>
     });
   }
 
-  Future<void> _requestPermission() async {
-    try {
-      final permission = await NotificationService.instance.requestPermission();
-      if (mounted) {
-        setState(() {
-          _permission = permission;
-          _status = permission == AuthorizationStatus.authorized
-              ? 'Đã cấp quyền thông báo.'
-              : 'Chưa cấp quyền thông báo. Hãy kiểm tra Cài đặt Android.';
-        });
-      }
-    } catch (error) {
-      if (mounted) setState(() => _status = error.toString());
-    }
-  }
-
-  Future<void> _copyToken() async {
-    try {
-      final token = await NotificationService.instance.getToken();
-      if (token == null || token.isEmpty) {
-        throw StateError('FCM token chưa sẵn sàng.');
-      }
-      await Clipboard.setData(ClipboardData(text: token));
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text(
-            'Đã sao chép FCM token để kiểm thử trong Firebase Console.',
-          )),
-        );
-      }
-    } catch (error) {
-      if (mounted) setState(() => _status = error.toString());
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final service = NotificationService.instance;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Thông báo'),
-        backgroundColor: uehTeal,
-        foregroundColor: Colors.white,
-        actions: [
-          IconButton(
-            tooltip: 'Làm mới lịch sử',
-            onPressed: _reload,
-            icon: const Icon(Icons.refresh),
-          ),
-        ],
-      ),
+      appBar: uehAppBar('Thông báo', actions: [reloadAction(_reload)]),
       drawer: const AppDrawer(),
       bottomNavigationBar: const UehBottomNav(index: 1),
       body: Column(
@@ -110,31 +60,6 @@ class _NotificationScreenState extends State<NotificationScreen>
                 style: const TextStyle(color: uehOrange),
                 textAlign: TextAlign.center,
               ),
-            ),
-          if (service.isReady)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-              child: Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 10,
-                children: [
-                  OutlinedButton.icon(
-                    onPressed: _requestPermission,
-                    icon: const Icon(Icons.notifications_active_outlined),
-                    label: const Text('Cho phép thông báo'),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: _copyToken,
-                    icon: const Icon(Icons.copy_outlined),
-                    label: const Text('Sao chép FCM token'),
-                  ),
-                ],
-              ),
-            ),
-          if (_permission != null || _status != null)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Text(_status ?? '', textAlign: TextAlign.center),
             ),
           Expanded(
             child: FutureBuilder<List<UehNotification>>(

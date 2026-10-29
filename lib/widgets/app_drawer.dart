@@ -26,24 +26,37 @@ class _AppDrawerState extends State<AppDrawer>{
       final remote=await MenuCache.instance.refresh();
       if(mounted)setState((){_items=remote;_error=null;_loading=false;});
     } on SessionExpiredException {
-      if(mounted){Navigator.pop(context);context.go('/login');}
+      // Menu API cần đăng nhập; vẫn dùng menu đã lưu, không rời trang đang xem.
+      if(mounted)setState((){_error=_items.isEmpty?'Đăng nhập ở tab Tài khoản để tải menu.':null;_loading=false;});
     }catch(e){if(mounted)setState((){_error='$e';_loading=false;});}
   }
   // Font Awesome v11 returns FaIconData, not Flutter's IconData.
-  // Return a widget so both Font Awesome and Material fallbacks work.
-  Widget _icon(String name) => switch (name.toLowerCase()) {
-    'newspaper' => const FaIcon(FontAwesomeIcons.newspaper, color: uehTeal),
-    'calendardays' || 'calendar' => const FaIcon(FontAwesomeIcons.calendarDays, color: uehTeal),
-    'chartline' => const FaIcon(FontAwesomeIcons.chartLine, color: uehTeal),
-    'graduationcap' => const Icon(Icons.school_outlined, color: uehTeal),
-    'user' => const Icon(Icons.person_outline, color: uehTeal),
-    'qrcode' => const Icon(Icons.qr_code_scanner, color: uehTeal),
-    'clipboardcheck' => const Icon(Icons.fact_check_outlined, color: uehTeal),
-    'bell' => const Icon(Icons.notifications_outlined, color: uehTeal),
-    'map' => const Icon(Icons.map_outlined, color: uehTeal),
-    'leaf' => const Icon(Icons.eco_outlined, color: uehTeal),
-    _ => const Icon(Icons.chevron_right, color: uehTeal),
+  static final _icons=<String,FaIconData>{
+    'newspaper':FontAwesomeIcons.newspaper,
+    'calendardays':FontAwesomeIcons.calendarDays,
+    'calendar':FontAwesomeIcons.calendarDays,
+    'calendarweek':FontAwesomeIcons.calendarWeek,
+    'chartline':FontAwesomeIcons.chartLine,
+    'graduationcap':FontAwesomeIcons.graduationCap,
+    'idbadge':FontAwesomeIcons.idBadge,
+    'facesmile':FontAwesomeIcons.faceSmile,
+    'filelines':FontAwesomeIcons.fileLines,
+    'filepen':FontAwesomeIcons.filePen,
+    'phone':FontAwesomeIcons.phone,
+    'circlecheck':FontAwesomeIcons.circleCheck,
+    'heartpulse':FontAwesomeIcons.heartPulse,
+    'headset':FontAwesomeIcons.headset,
+    'coins':FontAwesomeIcons.coins,
+    'user':FontAwesomeIcons.user,
+    'qrcode':FontAwesomeIcons.qrcode,
+    'clipboardcheck':FontAwesomeIcons.clipboardCheck,
+    'bell':FontAwesomeIcons.bell,
+    'map':FontAwesomeIcons.map,
+    'leaf':FontAwesomeIcons.leaf,
   };
+  Widget _icon(String name)=>SizedBox(width:28,child:Center(child:FaIcon(
+    _icons[name.toLowerCase()]??FontAwesomeIcons.circleQuestion,size:22,color:uehTeal)));
+
   Future<void> _select(MenuNavItem item)async {
     Navigator.pop(context);
     if(item.name.toLowerCase().contains('tin tức')){context.go('/home');return;}
@@ -55,25 +68,29 @@ class _AppDrawerState extends State<AppDrawer>{
       return;
     }
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('“${item.name}” chưa có liên kết/API trong tài liệu.')),
+      ScaffoldMessenger.of(context)..hideCurrentSnackBar()..showSnackBar(
+        SnackBar(content: Text('${item.name}: chức năng hiện chưa khả dụng.')),
       );
     }
   }
-  @override Widget build(BuildContext context)=>Drawer(child:SafeArea(child:Column(children:[
-    Container(width:double.infinity,color:uehTeal,padding:const EdgeInsets.all(24),
-      child:const Text('UEH STUDENT',style:TextStyle(color:Colors.white,fontSize:22,fontWeight:FontWeight.bold))),
-    if(_loading)const LinearProgressIndicator(),
-    if(_error!=null)Padding(padding:const EdgeInsets.all(12),child:Text(
-      'Menu offline · ${_error!}',style:const TextStyle(fontSize:12,color:Colors.grey))),
-    Expanded(child:_items.isEmpty?Center(child:Text(_loading?'Đang tải menu...':'Chưa có menu trong SQLite. Kết nối mạng và đăng nhập để tải menu.',textAlign:TextAlign.center))
-      :ListView.builder(itemCount:_items.length,itemBuilder:(context,i){
-      final item=_items[i];
-      return ListTile(leading:_icon(item.iconName),
-        title:Text(item.name),onTap:()=>_select(item));
-    })),
-    ListTile(leading:const Icon(Icons.logout),title:const Text('Đăng xuất'),onTap:()async{
-      Navigator.pop(context);await UehApi.instance.logout();if(context.mounted)context.go('/login');
-    }),
-  ])));
+  // Nút Back của Android đóng Drawer thay vì thoát ứng dụng.
+  @override Widget build(BuildContext context)=>PopScope(canPop:false,
+    onPopInvokedWithResult:(didPop,_){if(!didPop)Scaffold.of(context).closeDrawer();},
+    child:_drawer());
+
+  Widget _drawer()=>Drawer(backgroundColor:Colors.white,surfaceTintColor:Colors.transparent,
+    // DrawerHeader tự chừa vùng status bar và tô nền xanh cho vùng này.
+    child:SafeArea(top:false,child:ListView(padding:EdgeInsets.zero,children:[
+      DrawerHeader(margin:EdgeInsets.zero,decoration:const BoxDecoration(color:uehTeal),
+        child:Center(child:Image.asset('assets/img/logo-header.png',fit:BoxFit.contain,semanticLabel:'Logo UEH',
+          errorBuilder:(_,_,_)=>const Text('UEH STUDENT',style:TextStyle(color:Colors.white,fontSize:22,fontWeight:FontWeight.bold))))),
+      if(_loading)const LinearProgressIndicator(),
+      if(_error!=null)Padding(padding:const EdgeInsets.all(16),child:Text(_error!,
+        style:const TextStyle(fontSize:13,color:Colors.grey))),
+      for(final item in _items) ListTile(tileColor:Colors.white,
+        contentPadding:const EdgeInsets.symmetric(horizontal:20,vertical:4),
+        leading:_icon(item.iconName),
+        title:Text(item.name,style:const TextStyle(color:Colors.black87,fontSize:16)),
+        onTap:()=>_select(item)),
+    ])));
 }

@@ -54,9 +54,10 @@ class NewsArticle {
   factory NewsArticle.fromJson(Map<String, dynamic> json) => NewsArticle(
     uid: (json['uid'] as num?)?.toInt() ?? 0,
     categoryId: (json['cat_uid'] as num?)?.toInt() ?? 0,
-    category: '${json['category_name'] ?? ''}',
-    title: '${json['title'] ?? ''}',
-    summary: '${json['short_desc'] ?? ''}',
+    // API đôi khi trả về "\r\n" ở cuối chuỗi, làm dư một dòng trống trên UI.
+    category: '${json['category_name'] ?? ''}'.trim(),
+    title: '${json['title'] ?? ''}'.trim(),
+    summary: '${json['short_desc'] ?? ''}'.trim(),
     postedAt: DateTime.tryParse('${json['post_date'] ?? ''}'),
     sdgs: (json['sdgs'] as List<dynamic>? ?? const []).map((v) =>
       v is num ? v.toInt() : (int.tryParse('$v') ?? 0)).where((n) => n >= 1 && n <= 17).toList(),
