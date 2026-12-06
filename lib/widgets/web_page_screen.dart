@@ -77,12 +77,7 @@ class _WebPageScreenState extends State<WebPageScreen> {
           await _updateHistory();
         },
         child: Scaffold(
-          appBar: AppBar(
-            title: Text(widget.title),
-            backgroundColor: uehTeal,
-            foregroundColor: Colors.white,
-            actions: [IconButton(tooltip: 'Tải lại', icon: const Icon(Icons.refresh), onPressed: _reload)],
-          ),
+          appBar: uehAppBar(widget.title, showMenu: false, actions: [reloadAction(_reload)]),
           body: Stack(children: [
             Positioned.fill(child: WebViewWidget(controller: _controller)),
             if (_error != null)

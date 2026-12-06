@@ -51,7 +51,7 @@ void main() {
         calls++;
         return jsonResponse({});
       });
-      await tester.pumpWidget(MaterialApp(home: LoginScreen(api: api, onLoggedIn: () {})));
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: LoginForm(login: api.login, onLoggedIn: () {}))));
 
       await tapVisible(tester, find.text('ĐĂNG NHẬP'));
       await tester.pump();
@@ -62,7 +62,7 @@ void main() {
     });
 
     testWidgets('Hiện/ẩn mật khẩu', (tester) async {
-      await tester.pumpWidget(MaterialApp(home: LoginScreen(api: fakeApi((_) async => jsonResponse({})))));
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: LoginForm(login: fakeApi((_) async => jsonResponse({})).login, onLoggedIn: () {}))));
       expect(find.byTooltip('Hiện mật khẩu'), findsOneWidget);
       await tapVisible(tester, find.byTooltip('Hiện mật khẩu'));
       await tester.pump();
@@ -72,7 +72,7 @@ void main() {
     testWidgets('Sai mật khẩu hiện thông báo của server ngay dưới ô nhập', (tester) async {
       final api = fakeApi((_) async => jsonResponse({'message': 'Sai mật khẩu.'}, 401));
       var loggedIn = false;
-      await tester.pumpWidget(MaterialApp(home: LoginScreen(api: api, onLoggedIn: () => loggedIn = true)));
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: LoginForm(login: api.login, onLoggedIn: () => loggedIn = true))));
 
       await tester.enterText(find.byType(TextFormField).first, '31221020001');
       await tester.enterText(find.byType(TextFormField).last, 'sai');
@@ -86,7 +86,7 @@ void main() {
     testWidgets('Đăng nhập đúng thì chuyển màn hình và xoá ô mật khẩu', (tester) async {
       final api = fakeApi((_) async => jsonResponse({'token': 'A1', 'refresh_token': 'R1'}));
       var loggedIn = false;
-      await tester.pumpWidget(MaterialApp(home: LoginScreen(api: api, onLoggedIn: () => loggedIn = true)));
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: LoginForm(login: api.login, onLoggedIn: () => loggedIn = true))));
 
       await tester.enterText(find.byType(TextFormField).first, '31221020001');
       await tester.enterText(find.byType(TextFormField).last, 'dung');
@@ -100,7 +100,7 @@ void main() {
     });
 
     testWidgets('Các cách đăng nhập chưa có API báo chưa hỗ trợ', (tester) async {
-      await tester.pumpWidget(MaterialApp(home: LoginScreen(api: fakeApi((_) async => jsonResponse({})))));
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: LoginForm(login: fakeApi((_) async => jsonResponse({})).login, onLoggedIn: () {}))));
       await tapVisible(tester, find.text('ĐĂNG NHẬP BẰNG EMAIL UEH'));
       await tester.pump();
       expect(find.textContaining('chưa được hỗ trợ'), findsOneWidget);

@@ -5,92 +5,130 @@ import 'app_drawer.dart';
 import 'common_ui.dart';
 import 'news_screens.dart';
 
-class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, this.loadFeatured});
+/// Danh mục tin của API (cat_uid). Tên ở đây chỉ dùng khi API chưa trả về tên.
+const newsCategories = <(int, String)>[
+  (219, 'Cuộc sống UEH'),
+  (220, 'Khoa học - Góc nhìn chuyên gia'),
+  (221, 'Báo chí nói về UEH'),
+  (222, 'Tuyển sinh & Hướng nghiệp'),
+];
 
-  /// Optional loader for deterministic widget tests; defaults to the live API.
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key, this.loadFeatured, this.loadCategory});
+
+  /// Optional loaders for deterministic widget tests; default to the live API.
   final Future<List<NewsArticle>> Function()? loadFeatured;
+  final Future<NewsPage> Function(int categoryId)? loadCategory;
 
   @override State<HomeScreen> createState()=>_HomeScreenState();
 }
+
+class _HomeData {
+  const _HomeData({required this.featured,required this.previews});
+  final NewsArticle? featured;
+  /// Bài xem trước của từng danh mục; null nếu danh mục chưa tải được.
+  final Map<int,NewsArticle?> previews;
+}
+
 class _HomeScreenState extends State<HomeScreen>{
-  late Future<List<NewsArticle>> _featured;
+  late Future<_HomeData> _future;
 
   @override
   void initState() {
     super.initState();
-    _featured = _fetchFeatured();
+    _future = _fetch();
   }
 
-  Future<List<NewsArticle>> _fetchFeatured() =>
-      widget.loadFeatured?.call() ?? UehApi.instance.featuredNews();
+  // Trang chủ chỉ lấy tin nổi bật và 1 bài xem trước mỗi danh mục.
+  // Danh sách đầy đủ chỉ tải khi người dùng mở danh mục.
+  Future<_HomeData> _fetch() async {
+    final list=await (widget.loadFeatured?.call() ?? UehApi.instance.featuredNews());
+    final featured=list.where((n)=>n.isFeatured).firstOrNull ?? list.firstOrNull;
+    final previews=await Future.wait([
+      for(final (id,_) in newsCategories) _preview(id,skipUid:featured?.uid),
+    ]);
+    return _HomeData(featured:featured,previews:{
+      for(var i=0;i<newsCategories.length;i++) newsCategories[i].$1:previews[i],
+    });
+  }
+
+  Future<NewsArticle?> _preview(int categoryId,{int? skipUid}) async {
+    try {
+      final page=await (widget.loadCategory?.call(categoryId) ??
+        UehApi.instance.categoryNews(categoryId,limit:2));
+      return page.items.where((n)=>n.uid!=skipUid).firstOrNull ?? page.items.firstOrNull;
+    } catch (_) {return null;}
+  }
 
   void _reload() {
     setState(() {
-      _featured = _fetchFeatured();
+      _future = _fetch();
     });
   }
+
   @override Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(backgroundColor:uehTeal,foregroundColor:Colors.white,
-      title:const Text('UEH Student'),centerTitle:true,
-      actions:[IconButton(tooltip:'Làm mới',icon:const Icon(Icons.refresh),onPressed:_reload)]),
+    appBar:uehAppBar('Trang chủ',actions:[reloadAction(_reload)]),
     drawer:const AppDrawer(),
-    body:RefreshIndicator(onRefresh:()async{_reload();try{await _featured;}catch(_){}},
-      child:FutureBuilder<List<NewsArticle>>(future:_featured,builder:(ctx,snap){
+    body:RefreshIndicator(onRefresh:()async{_reload();try{await _future;}catch(_){}},
+      child:FutureBuilder<_HomeData>(future:_future,builder:(ctx,snap){
         if(snap.connectionState!=ConnectionState.done) return const Center(child:CircularProgressIndicator());
         if(snap.hasError)return ErrorMessage(message:'Không tải được tin tức: ${snap.error}',retry:_reload);
-        final items=snap.data??[];
-        if(items.isEmpty)return const Center(child:Text('API chưa có tin nổi bật.'));
-        final featured=items.firstWhere((n)=>n.isFeatured,orElse:()=>items.first);
-        final smaller=items.where((n)=>n.uid!=featured.uid).take(4).toList();
-        return ListView(padding:const EdgeInsets.all(18),children:[
-          const Text('TIN TỨC UEH',style:TextStyle(fontSize:23,fontWeight:FontWeight.bold,color:uehTeal)),
-          const SizedBox(height:13),InkWell(onTap:()=>_open(context,featured),child:Card(clipBehavior:Clip.antiAlias,
-            child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-              Stack(alignment:Alignment.bottomLeft,children:[
-                NetworkPicture(url:featured.backgroundImage??featured.thumbnailImage,height:230),
-                Container(width:double.infinity,padding:const EdgeInsets.all(12),color:Colors.black54,
-                  child:Text(featured.title,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.bold,fontSize:18))),
-              ]),_sdgs(featured.sdgs),
-            ]))),
-          const SizedBox(height:20),const Text('TIN TỨC NỔI BẬT',style:TextStyle(fontSize:19,fontWeight:FontWeight.bold)),
-          for(final n in smaller) _NewsCard(article:n,onTap:()=>_open(context,n)),
-          const SizedBox(height:20),const Text('DANH MỤC TIN TỨC',style:TextStyle(fontSize:19,fontWeight:FontWeight.bold)),
-          const SizedBox(height:8),
-          for(final category in const [219,220,221,222])
-            ListTile(leading:const Icon(Icons.article_outlined,color:uehTeal),
-              title:Text(_categoryName(category,items)),trailing:const Icon(Icons.chevron_right),
-              onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>CategoryNewsScreen(
-                categoryId:category,title:_categoryName(category,items))))),
+        final data=snap.data!;
+        final featured=data.featured;
+        return ListView(padding:const EdgeInsets.fromLTRB(16,16,16,24),
+          physics:const AlwaysScrollableScrollPhysics(),children:[
+          if(featured!=null) _FeaturedCard(article:featured,onTap:()=>_openArticle(context,featured)),
+          for(final (id,fallback) in newsCategories) _CategoryCard(
+            title:_categoryName(id,fallback,data),preview:data.previews[id],
+            onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>CategoryNewsScreen(
+              categoryId:id,title:_categoryName(id,fallback,data))))),
         ]);
       })),bottomNavigationBar:const UehBottomNav(index:0),
   );
-  void _open(BuildContext context,NewsArticle item)=>Navigator.push(context,
+
+  void _openArticle(BuildContext context,NewsArticle item)=>Navigator.push(context,
     MaterialPageRoute(builder:(_)=>NewsDetailScreen(uid:item.uid)));
-  String _categoryName(int category,List<NewsArticle> items) {
-    for (final n in items){if(n.categoryId==category && n.category.isNotEmpty) return n.category;}
-    return 'Danh mục $category';
+
+  String _categoryName(int id,String fallback,_HomeData data) {
+    final name=data.previews[id]?.category ?? '';
+    return name.isNotEmpty ? name : fallback;
   }
 }
 
-class _NewsCard extends StatelessWidget {
-  const _NewsCard({required this.article,required this.onTap});
+class _FeaturedCard extends StatelessWidget {
+  const _FeaturedCard({required this.article,required this.onTap});
   final NewsArticle article;
   final VoidCallback onTap;
-  @override Widget build(BuildContext context)=>Card(margin:const EdgeInsets.only(top:12),clipBehavior:Clip.antiAlias,
-    child:InkWell(onTap:onTap,child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      NetworkPicture(url:article.thumbnailImage??article.backgroundImage,height:154),
-      Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-        Text(article.category.toUpperCase(),style:const TextStyle(color:uehOrange,fontWeight:FontWeight.bold)),
-        const SizedBox(height:6),Text(article.title,style:const TextStyle(fontSize:17,fontWeight:FontWeight.bold)),
-        const SizedBox(height:7),Text(article.summary,maxLines:3,overflow:TextOverflow.ellipsis),
-        _sdgs(article.sdgs),
-      ])),
+  @override Widget build(BuildContext context)=>Card(margin:const EdgeInsets.only(bottom:20),
+    clipBehavior:Clip.antiAlias,shape:const RoundedRectangleBorder(),
+    child:InkWell(onTap:onTap,child:Stack(alignment:Alignment.bottomLeft,children:[
+      NetworkPicture(url:article.backgroundImage??article.thumbnailImage,height:210),
+      Container(width:double.infinity,padding:const EdgeInsets.fromLTRB(16,12,16,14),
+        color:uehTeal.withValues(alpha:0.85),
+        child:Text(article.title,maxLines:2,overflow:TextOverflow.ellipsis,
+          style:const TextStyle(color:Colors.white,fontWeight:FontWeight.bold,fontSize:17))),
     ])));
 }
 
-Widget _sdgs(List<int> values) => values.isEmpty?const SizedBox.shrink():Padding(
-  padding:const EdgeInsets.only(top:10,bottom:4),child:Wrap(spacing:7,children:[
-    for(final id in values) Image.asset('assets/img/sdg/sdg-$id.png',height:31,width:31,
-      errorBuilder:(_,_,_)=>const SizedBox.shrink()),
-  ]));
+class _CategoryCard extends StatelessWidget {
+  const _CategoryCard({required this.title,required this.preview,required this.onTap});
+  final String title;
+  final NewsArticle? preview;
+  final VoidCallback onTap;
+  @override Widget build(BuildContext context)=>Card(margin:const EdgeInsets.only(bottom:20),
+    color:Colors.white,surfaceTintColor:Colors.white,elevation:2,shape:const RoundedRectangleBorder(),
+    child:InkWell(onTap:onTap,child:Padding(padding:const EdgeInsets.fromLTRB(22,20,18,22),
+      child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Row(children:[
+          Expanded(child:Text(title.toUpperCase(),style:const TextStyle(
+            color:Color(0xFF0B4A4F),fontSize:17,fontWeight:FontWeight.w800))),
+          const Icon(Icons.chevron_right,color:Color(0xFF0B4A4F)),
+        ]),
+        if(preview!=null) ...[
+          sdgIcons(preview!.sdgs),
+          const SizedBox(height:8),
+          Text(preview!.title,maxLines:3,overflow:TextOverflow.ellipsis,textAlign:TextAlign.justify,
+            style:const TextStyle(fontSize:17,height:1.45)),
+        ],
+      ]))));
+}

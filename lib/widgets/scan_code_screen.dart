@@ -57,11 +57,7 @@ class _ScanCodeScreenState extends State<ScanCodeScreen> with WidgetsBindingObse
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(
-          title: const Text('Quét mã điểm danh'),
-          backgroundColor: uehTeal,
-          foregroundColor: Colors.white,
-        ),
+        appBar: uehAppBar('Quét mã điểm danh', showMenu: false),
         body: Stack(children: [
           MobileScanner(
             controller: _controller,

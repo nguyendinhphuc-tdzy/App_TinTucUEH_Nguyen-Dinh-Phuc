@@ -40,25 +40,54 @@ class _CategoryNewsScreenState extends State<CategoryNewsScreen>{
     await _fetch();
   }
   @override Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:Text(widget.title),backgroundColor:uehTeal,foregroundColor:Colors.white),
+    appBar:uehAppBar(widget.title,showMenu:false,actions:[reloadAction(_refresh)]),
     body:RefreshIndicator(onRefresh:_refresh,child:ListView.builder(
       controller:_scroll,physics:const AlwaysScrollableScrollPhysics(),
-      itemCount:_items.length+1,itemBuilder:(context,i){
-        if(i==_items.length){
+      padding:const EdgeInsets.only(bottom:16),
+      itemCount:_items.length+2,itemBuilder:(context,i){
+        if(i==0)return _breadcrumb(context);
+        if(i==_items.length+1){
           if(_loading)return const Padding(padding:EdgeInsets.all(24),child:Center(child:CircularProgressIndicator()));
           if(_error!=null)return ErrorMessage(message:_error!,retry:_fetch);
           if(_items.isEmpty)return const Padding(padding:EdgeInsets.all(35),child:Center(child:Text('Danh mục hiện chưa có tin.')));
           return Padding(padding:const EdgeInsets.all(24),child:Center(child:Text('Đã tải ${_items.length}/$_total tin')));
         }
-        final article=_items[i];
-        return Card(margin:const EdgeInsets.symmetric(horizontal:14,vertical:8),child:ListTile(
-          leading:SizedBox(width:78,child:NetworkPicture(url:article.thumbnailImage,height:72)),
-          title:Text(article.title,maxLines:3,overflow:TextOverflow.ellipsis),
-          subtitle:Text(article.summary,maxLines:2,overflow:TextOverflow.ellipsis),
-          onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>NewsDetailScreen(uid:article.uid))),
-        ));
+        final article=_items[i-1];
+        return _ArticleCard(article:article,
+          onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>NewsDetailScreen(uid:article.uid))));
       })),
+    bottomNavigationBar:const UehBottomNav(index:0),
   );
+
+  Widget _breadcrumb(BuildContext context)=>Padding(padding:const EdgeInsets.fromLTRB(18,18,18,6),
+    child:Row(children:[
+      InkWell(onTap:()=>Navigator.maybePop(context),
+        child:const Text('Trang chủ',style:TextStyle(fontSize:17,color:Colors.black87))),
+      const Icon(Icons.chevron_right,size:18,color:Colors.grey),
+      Expanded(child:Text(widget.title,overflow:TextOverflow.ellipsis,
+        style:const TextStyle(fontSize:17,color:uehTeal))),
+    ]));
+}
+
+class _ArticleCard extends StatelessWidget {
+  const _ArticleCard({required this.article,required this.onTap});
+  final NewsArticle article;
+  final VoidCallback onTap;
+  @override Widget build(BuildContext context)=>Card(margin:const EdgeInsets.fromLTRB(16,10,16,10),
+    color:Colors.white,surfaceTintColor:Colors.white,elevation:2,shape:const RoundedRectangleBorder(),
+    child:InkWell(onTap:onTap,child:Padding(padding:const EdgeInsets.fromLTRB(18,18,18,20),
+      child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text(article.title,style:const TextStyle(color:uehTeal,fontSize:19,fontWeight:FontWeight.bold,height:1.3)),
+        const SizedBox(height:14),
+        Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Expanded(flex:11,child:NetworkPicture(url:article.thumbnailImage??article.backgroundImage,height:110)),
+          const SizedBox(width:12),
+          Expanded(flex:9,child:sdgIcons(article.sdgs,size:30)),
+        ]),
+        if(article.summary.isNotEmpty) Padding(padding:const EdgeInsets.only(top:12),
+          child:Text(article.summary,maxLines:4,overflow:TextOverflow.ellipsis,textAlign:TextAlign.justify,
+            style:const TextStyle(fontSize:15.5,height:1.45))),
+      ]))));
 }
 
 class NewsDetailScreen extends StatefulWidget {
@@ -88,7 +117,7 @@ class _NewsDetailScreenState extends State<NewsDetailScreen>{
     });
   }
   @override Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:const Text('Chi tiết tin tức'),backgroundColor:uehTeal,foregroundColor:Colors.white),
+    appBar:uehAppBar('Chi tiết tin tức',showMenu:false,actions:[reloadAction(_reload)]),
     body:FutureBuilder<NewsArticle>(future:_future,builder:(ctx,snap){
       if(snap.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
       if(snap.hasError)return ErrorMessage(message:'${snap.error}',retry:_reload);

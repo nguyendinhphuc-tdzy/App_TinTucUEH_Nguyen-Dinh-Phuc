@@ -52,6 +52,16 @@ hiển thị ảnh UEH tràn màn hình.
 (cần macOS + Xcode). Firebase cho iOS chưa cấu hình; muốn dùng thì chạy
 `flutterfire configure --platforms=ios`.
 
+## Luồng màn hình
+
+```text
+Splash (2 giây) -> Trang chủ (tin tức, không cần đăng nhập)
+Tab Tài khoản: chưa có phiên -> form đăng nhập; có phiên -> thẻ sinh viên
+Tab Điểm danh: chưa có phiên -> /account?next=/attendance, đăng nhập xong quay lại Điểm danh
+Phiên hết hạn ở bất kỳ đâu -> /login (chuyển hướng sang tab Tài khoản)
+Nút Back ở các tab khác -> về Trang chủ; khi Drawer đang mở -> đóng Drawer
+```
+
 ## 2. Phiên đăng nhập và token
 
 `lib/services/ueh_api.dart`:
@@ -105,7 +115,7 @@ App xin GPS khi lỗi 400 có trường `latitude`/`longitude` trong `errors`, h
 | `lib/services/attendance_location.dart` | Xin quyền và lấy vị trí GPS |
 | `lib/services/menu_cache.dart` | Menu SQLite + menu mặc định |
 | `lib/services/notification_service.dart`, `notification_history.dart` | FCM + lịch sử SQLite |
-| `lib/widgets/login_screen.dart` | Đăng nhập |
+| `lib/widgets/login_screen.dart` | Form đăng nhập (`LoginForm`) hiển thị trong tab Tài khoản |
 | `lib/widgets/home_screen.dart`, `news_screens.dart` | Tin tức |
 | `lib/widgets/attendance_screen.dart`, `scan_code_screen.dart` | Điểm danh, quét mã |
 | `lib/widgets/account_screen.dart` | Thẻ sinh viên |
@@ -128,7 +138,7 @@ flutter test
   đổi giờ.
 - Các test tin tức, mô hình dữ liệu, lịch sử thông báo, splash.
 
-Kiểm tra thủ công trên điện thoại: đăng nhập → xem thẻ → tắt/mở lại app (giữ phiên) → mở menu →
+Kiểm tra thủ công trên điện thoại: mở tab Tài khoản → đăng nhập → xem thẻ → tắt/mở lại app (giữ phiên) → mở menu →
 điểm danh bằng mã thật → đăng xuất.
 
 ## Firebase Messaging

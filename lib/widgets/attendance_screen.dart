@@ -12,6 +12,9 @@ import 'app_drawer.dart';
 import 'common_ui.dart';
 import 'scan_code_screen.dart';
 
+/// Chưa đăng nhập: sang tab Tài khoản, đăng nhập xong quay lại Điểm danh.
+const _loginForAttendance = '/account?next=/attendance';
+
 class AttendanceScreen extends StatefulWidget {
   const AttendanceScreen({super.key, this.api, this.location, this.scanCode});
 
@@ -32,6 +35,16 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   String? _error;
 
   UehApi get _api => widget.api ?? UehApi.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    _requireLogin();
+  }
+
+  Future<void> _requireLogin() async {
+    if (!await _api.hasSession() && mounted) context.go(_loginForAttendance);
+  }
 
   @override
   void dispose() {
@@ -93,7 +106,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     } on SessionExpiredException catch (e) {
       if (mounted) {
         _message(e.message);
-        context.go('/login');
+        context.go(_loginForAttendance);
       }
     } on UehApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -106,16 +119,11 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(
-          title: const Text('Điểm danh'),
-          centerTitle: true,
-          backgroundColor: uehTeal,
-          foregroundColor: Colors.white,
-        ),
+        appBar: uehAppBar('Điểm danh'),
         drawer: const AppDrawer(),
         backgroundColor: const Color(0xFFFCF8FD),
         bottomNavigationBar: const UehBottomNav(index: 2),
-        body: LayoutBuilder(builder: (context, constraints) {
+        body: SafeArea(child: LayoutBuilder(builder: (context, constraints) {
           // Giữ tỷ lệ theo màn hình điện thoại, giới hạn độ rộng trên tablet.
           final width = math.min(constraints.maxWidth, 480.0);
           final scale = width / 393;
@@ -226,7 +234,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               ),
             ),
           );
-        }),
+        })),
       );
 
   Widget _scanButton(String label, Widget icon, VoidCallback? onPressed) => OutlinedButton(

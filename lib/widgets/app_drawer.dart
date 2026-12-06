@@ -26,6 +26,10 @@ FaIconData menuIcon(String name) => switch (name.toLowerCase().replaceAll(RegExp
       'qrcode' => FontAwesomeIcons.qrcode,
       'bell' => FontAwesomeIcons.bell,
       'map' => FontAwesomeIcons.map,
+      'facesmile' => FontAwesomeIcons.faceSmile,
+      'filelines' => FontAwesomeIcons.fileLines,
+      'phone' => FontAwesomeIcons.phone,
+      'circlecheck' => FontAwesomeIcons.circleCheck,
       _ => FontAwesomeIcons.circleQuestion,
     };
 
@@ -72,7 +76,7 @@ class _AppDrawerState extends State<AppDrawer> {
       if (mounted) setState(() => _items = remote);
     } on SessionExpiredException {
       // Chưa đăng nhập/hết phiên: vẫn dùng menu đã lưu, không chặn người dùng.
-      if (mounted) setState(() => _error = 'Đăng nhập để cập nhật menu mới nhất.');
+      if (mounted) setState(() => _error = 'Đăng nhập ở tab Tài khoản để cập nhật menu.');
     } catch (e) {
       if (mounted) setState(() => _error = 'Đang dùng menu đã lưu (chưa cập nhật được: $e).');
     } finally {
@@ -105,8 +109,17 @@ class _AppDrawerState extends State<AppDrawer> {
     if (mounted) context.go('/login');
   }
 
+  // Nút Back của Android đóng Drawer thay vì thoát ứng dụng.
   @override
-  Widget build(BuildContext context) => Drawer(
+  Widget build(BuildContext context) => PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) Scaffold.of(context).closeDrawer();
+        },
+        child: _drawer(),
+      );
+
+  Widget _drawer() => Drawer(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
         child: Column(children: [
