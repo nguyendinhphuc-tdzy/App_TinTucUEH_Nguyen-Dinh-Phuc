@@ -4,8 +4,13 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Camera chỉ dùng để quét mã; máy không có camera vẫn cài được app. -->
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <!-- Không sao lưu dữ liệu app (token đăng nhập) lên Google Drive/máy khác. -->
     <application
-        android:label="flutter_application_1"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:label="UEH Student"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <meta-data

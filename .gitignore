@@ -46,3 +46,23 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Kotlin compiler caches/crash logs (Android)
+android/.kotlin/
+
+# Local SDK paths and signing credentials
+local.properties
+key.properties
+*.jks
+*.keystore
+
+# Packaged builds
+*.apk
+*.aab
+*.ipa
+
+# Bản dự án tham chiếu chỉ dùng để so sánh, không commit vào repo này
+/ueh_student_ctd/
+
+# Android Gradle build output
+android/build/

@@ -23,6 +23,7 @@ dependencies:
   firebase_core: ^4.15.0
   firebase_messaging: ^16.7.1
   flutter_local_notifications: ^22.3.1
+  webview_flutter: ^4.14.1
 
 dev_dependencies:
   flutter_test:
@@ -34,11 +35,18 @@ flutter:
   uses-material-design: true
   assets:
     - assets/img/
-    - lib/sgds/
+    - assets/img/sdg/
 
 flutter_native_splash:
-  color: '#004C6D'
-  image: assets/img/ueh_splash.png
+  # Android 11 trở xuống và iOS: ảnh UEH phủ toàn màn hình.
+  background_image: assets/img/ueh_splash.png
+  image_ios: assets/img/ueh_splash.png
+  ios_content_mode: scaleAspectFill
+  android: true
+  ios: true
+  web: false
+  fullscreen: false
   android_12:
-    color: '#004C6D'
+    # Android 12+ chỉ cho phép nền màu và một ảnh nhỏ ở giữa (bị cắt tròn).
+    color: '#005A68'
     image: assets/img/ueh_splash.png

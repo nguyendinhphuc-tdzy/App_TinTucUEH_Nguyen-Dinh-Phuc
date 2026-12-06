@@ -12,7 +12,7 @@ class MyApp extends StatelessWidget {
   const MyApp({super.key});
   @override Widget build(BuildContext context)=>MaterialApp.router(
     title:'UEH Student',debugShowCheckedModeBanner:false,
-    theme:ThemeData(colorScheme:ColorScheme.fromSeed(seedColor:const Color(0xFF00636B)),
+    theme:ThemeData(colorScheme:ColorScheme.fromSeed(seedColor:const Color(0xFF005A68)),
       useMaterial3:true,scaffoldBackgroundColor:Colors.white),
     routerConfig:appRouter,
   );

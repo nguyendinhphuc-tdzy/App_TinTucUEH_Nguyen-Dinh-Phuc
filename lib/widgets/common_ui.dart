@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-const uehTeal=Color(0xFF00636B);
-const uehOrange=Color(0xFFE67728);
+const uehTeal=Color(0xFF005A68);
+const uehTealDark=Color(0xFF003E49);
+const uehOrange=Color(0xFFFF6F00);
 
 class UehBottomNav extends StatelessWidget {
   const UehBottomNav({super.key,required this.index});

@@ -100,4 +100,21 @@ class AttendanceResult {
     checkedInAt:DateTime.tryParse('${j['checkedInAt'] ?? ''}'),
     distanceMeters: (j['distanceMeters'] as num?)?.toDouble(),
   );
+
+  /// Giờ server ghi nhận, hiển thị theo giờ Việt Nam (UTC+7), dd/MM/yyyy HH:mm:ss.
+  /// Chuỗi không có múi giờ được coi là đã ở giờ Việt Nam.
+  String? get checkedInAtText {
+    final t = checkedInAt;
+    if (t == null) return null;
+    final vn = t.isUtc ? t.add(const Duration(hours: 7)) : t;
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${two(vn.day)}/${two(vn.month)}/${vn.year} '
+        '${two(vn.hour)}:${two(vn.minute)}:${two(vn.second)}';
+  }
+}
+
+/// Chuẩn hoá mã điểm danh: đúng 6 chữ cái/chữ số, viết hoa. Sai định dạng trả null.
+String? normalizeAttendanceCode(String? raw) {
+  final code = raw?.trim().toUpperCase() ?? '';
+  return RegExp(r'^[A-Z0-9]{6}$').hasMatch(code) ? code : null;
 }

@@ -1,5 +1,9 @@
+include: package:flutter_lints/flutter.yaml
+
 analyzer:
   exclude:
     - build/**
     - android/**
-include: package:flutter_lints/flutter.yaml
+    - ios/**
+    # Bản dự án tham chiếu đặt tạm trong thư mục này, không thuộc mã nguồn app.
+    - ueh_student_ctd/**

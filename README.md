@@ -1,118 +1,136 @@
-# UEH Student - API Integration (source từ ZIP mới nhất)
+# UEH Student
 
-Nguồn: **App_SinhVienUEH_Nguyen Dinh Phuc.zip** do người dùng cung cấp (thư mục `lib/`).
-Đặc tả: **API_GUIDE.pdf ngày 2026-10-13**.
+Ứng dụng Flutter cho sinh viên UEH: tin tức, thẻ sinh viên, điểm danh QR/Barcode/GPS,
+menu động và thông báo Firebase. Dữ liệu lấy từ Student App API theo
+**API_GUIDE.pdf ngày 13/10/2026**. Base URL mặc định: `https://api.ngoisaoviet.info`.
 
-## Trạng thái triển khai
+## Trạng thái
 
-Đã viết lớp tích hợp API theo tài liệu và giao diện để kết nối dữ liệu **động**:
+| Tính năng | Code | Test tự động | Kiểm chứng với server thật |
+|---|---|---|---|
+| Đăng nhập MSSV, lưu phiên trong secure storage | Có | Có | Chưa |
+| Refresh token 1 lần, chống refresh song song, retry tối đa 1 lần | Có | Có | Chưa |
+| Thẻ sinh viên + QR MSSV | Có | Có | Chưa |
+| Điểm danh: nhập mã, quét QR/Barcode, GPS khi đợt yêu cầu | Có | Có | Chưa |
+| Menu từ `/api/menu` + SQLite (có menu mặc định khi chưa có dữ liệu) | Có | Có | Chưa |
+| Mục menu có `menu_url` mở bằng WebView trong app | Có | Không | Chưa |
+| Tin nổi bật, tin theo danh mục (tải dần), chi tiết HTML | Có | Có | Chưa |
+| Firebase Cloud Messaging + lịch sử thông báo SQLite | Có (Android) | Một phần | Cần làm theo [FIREBASE_SETUP.md](FIREBASE_SETUP.md) |
+| Đăng nhập Email UEH/Email khách/Apple, xác thực khuôn mặt | Chỉ có nút, báo "chưa hỗ trợ" | Có | API Guide không có endpoint |
 
-| Tính năng | Trạng thái code | Kiểm thử server thực tế |
-|---|---|---|
-| Login + secure storage | Có | Chưa kiểm chứng live |
-| Refresh token 1 lần / chống song song / retry 1 lần | Có | Chưa kiểm chứng live |
-| Thẻ sinh viên động | Có | Chưa kiểm chứng live |
-| QR/Barcode + attendance + GPS khi cần | Có | Chưa kiểm chứng live |
-| Menu API + SQLite cache offline | Có | Chưa kiểm chứng live |
-| 1 tin nổi bật + 4 tin theo API | Có | Chưa kiểm chứng live |
-| Category news lazy loading, limit/offset/total | Có | Chưa kiểm chứng live |
-| Detail news với HTML renderer (`flutter_widget_from_html_core`) | Có | Chưa kiểm chứng live |
-| Firebase FCM/notification history | **Chưa tích hợp** | Cần Firebase project + `flutterfire configure` |
-| Face recognition | **API GUIDE không có endpoint** | Không thể xác thực thật nếu không có backend |
+"Chưa" nghĩa là chưa gọi thử với tài khoản thật. Cần chạy Postman (mục 3) và chạy trên điện thoại
+trước khi coi là hoàn tất.
 
-**Không tuyên bố 100% hoạt động:** Chưa thể chạy `flutter analyze`, `flutter run`, hoặc Postman gọi endpoint từ môi trường tạo file. Cần kiểm tra ở PC và điện thoại thật.
+## 1. Chạy ứng dụng
 
-## 1. Ghép mã vào project trên Windows
-
-ZIP này chứa `lib/`, `pubspec.yaml`, `test/`, tài liệu và Postman Collection. Do ZIP gốc chỉ có `lib/`, nó **không chứa** Android platform và các ảnh `assets/img/`. Trên máy của bạn đã có một project Flutter đầy đủ từ GitHub (có `android/` và `assets/img/`).
-
-1. Sao lưu project hiện tại hoặc tạo branch Git trước khi sửa.
-2. **Ghi đè thư mục `lib/`** trong project đầy đủ bằng thư mục `lib/` trong ZIP này.
-3. Cập nhật `pubspec.yaml`: dùng file đính kèm hoặc merge dependencies với pubspec hiện tại.
-4. Giữ nguyên `android/`, `assets/img/`, ký ứng dụng, cấu hình Gradle từ project đầy đủ. Không thay Android project bằng ZIP `lib`.
-5. Nếu project còn file `test/widget_test.dart` được Flutter sinh tự động cho counter demo, hãy xóa file test cũ đó (hoặc thay test theo app hiện tại) trước khi chạy `flutter test`.
-6. Chạy:
+Yêu cầu Flutter 3.47.x / Dart `^3.13.2`.
 
 ```powershell
 flutter pub get
 flutter analyze
 flutter test
-flutter devices
 flutter run -d "<ANDROID_DEVICE_ID>"
 ```
 
-**Lưu ý:** `flutter pub get` chỉ xác nhận dependencies, không xác minh API hoạt động.
+Đổi máy chủ API (phải là HTTPS):
 
-## 2. Android Manifest
-
-Mở `android/app/src/main/AndroidManifest.xml`. Đặt các dòng dưới đây **ngay trong `<manifest>` nhưng ngoài `<application>`**:
-
-```xml
-<uses-permission android:name="android.permission.INTERNET" />
-<uses-permission android:name="android.permission.CAMERA" />
-<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+```powershell
+flutter run --dart-define=UEH_API_URL=https://your-api.example
 ```
 
-Nếu package `mobile_scanner` báo yêu cầu `minSdk` cụ thể, làm theo message build Android thực tế, không tự chỉnh version Gradle đoán mò.
+Sau khi đổi ảnh/cấu hình splash trong `pubspec.yaml`, tạo lại splash gốc và khởi động lại hẳn app
+(hot reload không cập nhật splash gốc):
 
-## 3. Postman (cần làm để xác minh backend)
-
-Import hai file từ thư mục `postman/` trong Postman:
-
-- `UEH_Student_API.postman_collection.json`
-- `UEH_Student.postman_environment.json`
-
-Chọn Environment **UEH Student - Local Testing**, mở Variables:
-
-- `base_url`: giữ nguyên `https://api.ngoisaoviet.info`
-- `mssv`: đã điền theo bạn cung cấp
-- `password`: nhập mật khẩu thật trong máy cá nhân; **không gửi cho AI hoặc commit vào Git**
-- `attendance_code`: nhập mã đợt do giáo viên cấp đang có hiệu lực
-- `latitude`, `longitude`: nhập tọa độ GPS **thực tế** nếu test đợt yêu cầu GPS; phải là số
-- `news_uid`: điền `uid` từ response Featured hoặc Category
-
-Chạy từng request theo thứ tự:
-
-1. `POST Login`: 200, script tự lưu `access_token` và `refresh_token` vào Environment (dạng secret).
-2. `GET Student Info`: 200, kiểm tra MSSV từ server.
-3. `GET Menu`: 200, JSON array có `icon_name`, `menu_name`, `menu_url`, `ordering`.
-4. `GET Featured News`: không cần token; tối đa 5 tin.
-5. `GET Category News`: đổi `offset` từ 0 -> 20 -> 40 cho tới khi `offset + items.length >= total`.
-6. `GET News Detail`: dùng `news_uid` thật; nhận `content` dạng HTML.
-7. `POST Attendance`: dùng mã hợp lệ, không GPS nếu đợt không yêu cầu; hoặc tọa độ GPS thật nếu có kiểm tra vị trí.
-8. `POST Refresh Token`: Test script phải lưu ngay cặp token mới. **Không bấm Send 2 lần liên tiếp trên cùng refresh token**.
-
-Nếu trả `401` trong Postman, refresh một lần rồi request lại. 400/403/404/409 hiển thị `message` từ server.
-
-## 4. Flow Flutter
-
-```text
-Splash -> Login (nếu chưa có session) -> Home
-                                    |-> Tài khoản: /api/student-info
-                                    |-> Điểm danh: /api/attendance
-                                    |-> Menu: SQLite -> /api/menu -> SQLite
-                                    |-> Tin nổi bật: /api/news/featured
-                                    |-> Danh mục: /api/news?cat_uid=&limit=&offset=
-                                    |-> Chi tiết: /api/news/{uid}
+```powershell
+dart run flutter_native_splash:create
 ```
 
-Token được lưu trong `flutter_secure_storage`. Password không lưu trong code. Menu lưu SQLite để hiển thị lần sau khi mạng yếu.
+Android 12 trở lên chỉ cho phép nền màu + một ảnh nhỏ ở giữa; màn splash Flutter ngay sau đó
+hiển thị ảnh UEH tràn màn hình.
 
-### Về Firebase
+**iOS:** thư mục `ios/` đã có, kèm quyền camera và vị trí trong `Info.plist`. Chưa build/kiểm thử
+(cần macOS + Xcode). Firebase cho iOS chưa cấu hình; muốn dùng thì chạy
+`flutterfire configure --platforms=ios`.
 
-`API_GUIDE.pdf` không có endpoint Firebase. Tài liệu lớp riêng yêu cầu Firebase Cloud Messaging, nhưng cần tạo/chọn project Firebase của bạn, chạy `flutterfire configure` trên chính project này để sinh `firebase_options.dart`. **Chưa thể gọi FCM là hoàn tất** nếu thiếu kết nối đó; màn hình Thông báo hiện hiển thị trạng thái chưa cấu hình, không giả lập push.
+## 2. Phiên đăng nhập và token
 
-### Về UI giống UEH Student
+`lib/services/ueh_api.dart`:
 
-Bản này là bước tích hợp dữ liệu thật theo API Guide, UI cơ bản bám màu UEH; chưa thể khẳng định giống **100%** app UEH Student thương mại nếu không có bộ ảnh tham chiếu đầy đủ tất cả màn hình.
+- `POST /api/login` với `mssv`, `mat_khau`. Cặp `token` + `refresh_token` được lưu **cùng nhau**
+  trong `flutter_secure_storage`; mật khẩu không bao giờ được lưu.
+- Request cần xác thực gửi `Authorization: Bearer ...`. Khi gặp 401:
+  1. Xoá cặp token cũ khỏi bộ nhớ **trước khi** dùng refresh token (refresh token chỉ dùng một lần,
+     app bị tắt giữa chừng cũng không gửi lại token cũ).
+  2. Gọi `POST /api/refresh-token` **một lần**; các request đồng thời chờ chung kết quả.
+  3. Lưu cặp mới, gọi lại request ban đầu **một lần**. Vẫn 401 thì xoá phiên, về màn đăng nhập.
+- Refresh thất bại vì bất kỳ lý do gì (kể cả mất mạng/timeout) thì yêu cầu đăng nhập lại,
+  vì không biết server đã thu hồi token cũ hay chưa.
+- Đăng xuất trong lúc đang refresh: kết quả refresh về muộn bị bỏ qua, phiên không "sống lại".
+- Chỉ chấp nhận URL HTTPS, không tự đi theo redirect, timeout 25 giây.
+- Đăng xuất chỉ xoá token trên máy (API Guide không có endpoint thu hồi token).
+- Android tắt `allowBackup` để token không bị sao lưu sang máy khác.
 
-## Sửa lỗi tương thích Flutter 3.47.x
+## 3. Postman (để xác minh backend)
 
-- FontAwesome v11 trả `FaIconData` thay vì `IconData`: Drawer sử dụng `FaIcon` cho icon Font Awesome và `Icon` cho icon Material.
-- Thay `flutter_html: ^3.0.0` (lỗi `qs.matches` ở cấu hình gói đang dùng) bằng `flutter_widget_from_html_core: ^0.17.4` và `HtmlWidget` để render nội dung HTML.
-- Sau khi pull commit này: chạy `flutter pub get`, `flutter analyze`, `flutter test` trước khi `flutter run`. Các phiên bản trong `pubspec.lock` sẽ được Flutter cập nhật trên máy bạn.
+Import 2 file trong `postman/`, chọn Environment **UEH Student - Local Testing**, điền:
+
+- `password`: chỉ nhập trên máy cá nhân, **không commit, không gửi cho AI**.
+- `attendance_code`: mã đợt đang mở do giảng viên cấp.
+- `latitude`, `longitude`: toạ độ GPS **thực tế** nếu đợt yêu cầu vị trí.
+- `news_uid`: lấy `uid` từ response Featured hoặc Category.
+
+Thứ tự: Login → Student Info → Menu → Featured News → Category News (offset 0, 20, 40...) →
+News Detail → Attendance → Refresh Token. **Không bấm Send 2 lần liên tiếp cho Refresh Token**
+với cùng một refresh token.
+
+Cần ghi lại để đối chiếu với app: **câu thông báo lỗi 400 khi đợt điểm danh yêu cầu vị trí**.
+App xin GPS khi lỗi 400 có trường `latitude`/`longitude` trong `errors`, hoặc thông báo chứa
+"latitude", "longitude", "vị trí", "tọa độ" hay "GPS".
+
+## 4. Điểm danh
+
+- Mã gồm đúng 6 chữ cái/chữ số (tự viết hoa). Quét QR/Barcode chỉ nhận mã đúng định dạng và
+  chỉ điền vào ô, người dùng phải nhấn **ĐIỂM DANH** để gửi.
+- App gửi mã trước; chỉ khi server báo đợt cần vị trí mới xin quyền và lấy GPS rồi gửi lại.
+  Không có ô nhập toạ độ, không hardcode toạ độ.
+- Không tự gửi lại khi timeout; server trả 409 nếu lần trước đã được ghi nhận.
+- Kết quả hiển thị tên đợt, thời gian theo giờ Việt Nam, khoảng cách (nếu có).
+
+## 5. Cấu trúc mã nguồn
+
+| File | Vai trò |
+|---|---|
+| `lib/services/ueh_api.dart` | Gọi API, quản lý token |
+| `lib/services/token_store.dart` | Lưu phiên (secure storage; bản trong RAM cho test) |
+| `lib/services/attendance_location.dart` | Xin quyền và lấy vị trí GPS |
+| `lib/services/menu_cache.dart` | Menu SQLite + menu mặc định |
+| `lib/services/notification_service.dart`, `notification_history.dart` | FCM + lịch sử SQLite |
+| `lib/widgets/login_screen.dart` | Đăng nhập |
+| `lib/widgets/home_screen.dart`, `news_screens.dart` | Tin tức |
+| `lib/widgets/attendance_screen.dart`, `scan_code_screen.dart` | Điểm danh, quét mã |
+| `lib/widgets/account_screen.dart` | Thẻ sinh viên |
+| `lib/widgets/app_drawer.dart`, `web_page_screen.dart` | Menu trái, WebView |
+| `assets/img/` | Logo, ảnh splash; `assets/img/sdg/` là biểu tượng SDG 1-17 |
+
+## 6. Kiểm thử
+
+```powershell
+flutter analyze
+flutter test
+```
+
+- `test/ueh_api_test.dart`: login, khôi phục phiên, refresh đồng thời, giới hạn retry, refresh mất
+  mạng, đăng xuất trong lúc refresh, lỗi đăng nhập/validation, điểm danh, timeout, HTTPS,
+  nhận biết đợt cần GPS.
+- `test/auth_flow_test.dart`: validation đăng nhập, hiện/ẩn mật khẩu, lỗi server, đăng nhập thành
+  công, nút chưa hỗ trợ; điểm danh: mã sai, cần GPS, từ chối GPS, lỗi khác, quét mã.
+- `test/app_drawer_test.dart`: menu offline/thử lại/menu API, icon, thẻ sinh viên, chuẩn hoá mã,
+  đổi giờ.
+- Các test tin tức, mô hình dữ liệu, lịch sử thông báo, splash.
+
+Kiểm tra thủ công trên điện thoại: đăng nhập → xem thẻ → tắt/mở lại app (giữ phiên) → mở menu →
+điểm danh bằng mã thật → đăng xuất.
 
 ## Firebase Messaging
 
-Cấu hình Firebase Cloud Messaging và lịch sử SQLite: xem [FIREBASE_SETUP.md](FIREBASE_SETUP.md).
+Xem [FIREBASE_SETUP.md](FIREBASE_SETUP.md).

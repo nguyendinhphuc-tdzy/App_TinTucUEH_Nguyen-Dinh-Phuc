@@ -91,6 +91,6 @@ class _NewsCard extends StatelessWidget {
 
 Widget _sdgs(List<int> values) => values.isEmpty?const SizedBox.shrink():Padding(
   padding:const EdgeInsets.only(top:10,bottom:4),child:Wrap(spacing:7,children:[
-    for(final id in values) Image.asset('lib/sgds/sdg-$id.png',height:31,width:31,
+    for(final id in values) Image.asset('assets/img/sdg/sdg-$id.png',height:31,width:31,
       errorBuilder:(_,_,_)=>const SizedBox.shrink()),
   ]));
