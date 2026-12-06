@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../services/notification_history.dart';
 import '../services/notification_service.dart';
@@ -22,6 +24,8 @@ class _NotificationScreenState extends State<NotificationScreen>
     WidgetsBinding.instance.addObserver(this);
     _notifications = NotificationHistory.instance.getAll();
     NotificationHistory.instance.revision.addListener(_reload);
+    // Android 13+ cần người dùng cho phép thì thông báo FCM mới hiện.
+    NotificationService.instance.ensurePermission();
   }
 
   @override
@@ -43,6 +47,58 @@ class _NotificationScreenState extends State<NotificationScreen>
     });
   }
 
+  /// Chỉ dùng ở bản debug để gửi thử từ Firebase Console.
+  /// Không dán token/ID này vào nơi công khai hay commit lên Git.
+  Future<void> _copyId(String label, Future<String?> Function() read) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final value = await read();
+      if (value == null || value.isEmpty) throw StateError('$label chưa sẵn sàng.');
+      await Clipboard.setData(ClipboardData(text: value));
+      // In ra Debug console của Android Studio để copy từ máy tính.
+      debugPrint('[UEH debug] $label: $value');
+      messenger.showSnackBar(SnackBar(
+        content: Text('Đã sao chép $label (xem thêm ở Debug console).'),
+      ));
+    } catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text('Không lấy được $label: $error')));
+    }
+  }
+
+  Widget _debugTools(NotificationService service) => Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+        child: Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            OutlinedButton.icon(
+              onPressed: () async {
+                final messenger = ScaffoldMessenger.of(context);
+                try {
+                  final status = await service.requestPermission();
+                  messenger.showSnackBar(SnackBar(content: Text('Quyền thông báo: ${status.name}')));
+                } catch (error) {
+                  messenger.showSnackBar(SnackBar(content: Text('$error')));
+                }
+              },
+              icon: const Icon(Icons.notifications_active_outlined),
+              label: const Text('Cho phép thông báo'),
+            ),
+            OutlinedButton.icon(
+              onPressed: () => _copyId('FCM token', service.getToken),
+              icon: const Icon(Icons.copy_outlined),
+              label: const Text('Sao chép FCM token'),
+            ),
+            OutlinedButton.icon(
+              onPressed: () => _copyId('Installation ID', service.getInstallationId),
+              icon: const Icon(Icons.fingerprint),
+              label: const Text('Sao chép Installation ID'),
+            ),
+          ],
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final service = NotificationService.instance;
@@ -61,6 +117,7 @@ class _NotificationScreenState extends State<NotificationScreen>
                 textAlign: TextAlign.center,
               ),
             ),
+          if (kDebugMode && service.isReady) _debugTools(service),
           Expanded(
             child: FutureBuilder<List<UehNotification>>(
               future: _notifications,

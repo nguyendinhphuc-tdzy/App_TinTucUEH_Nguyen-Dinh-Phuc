@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui';
 
+import 'package:firebase_app_installations/firebase_app_installations.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
@@ -118,6 +119,27 @@ class NotificationService {
   Future<String?> getToken() async {
     if (!isReady) return null;
     return FirebaseMessaging.instance.getToken();
+  }
+
+  /// Firebase installation ID (FID), dùng cho các công cụ thử nghiệm của
+  /// Firebase Console như In-App Messaging. Không phải FCM token.
+  Future<String?> getInstallationId() async {
+    if (!isReady) return null;
+    return FirebaseInstallations.instance.getId();
+  }
+
+  /// Xin quyền hiển thị thông báo (Android 13+) nếu chưa được cấp.
+  /// Hệ thống chỉ hiện hộp thoại khi người dùng chưa từ chối vĩnh viễn.
+  Future<void> ensurePermission() async {
+    if (!isReady) return;
+    try {
+      final current = await FirebaseMessaging.instance.getNotificationSettings();
+      if (current.authorizationStatus == AuthorizationStatus.notDetermined) {
+        await requestPermission();
+      }
+    } catch (error) {
+      debugPrint('Notification permission request failed: ${error.runtimeType}');
+    }
   }
 
   Future<void> _onForeground(RemoteMessage message) async {
