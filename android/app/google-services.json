@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "377077350493",
+    "project_id": "ueh-student-ndphuc",
+    "storage_bucket": "ueh-student-ndphuc.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:377077350493:android:7a891c67b190d88b354db4",
+        "android_client_info": {
+          "package_name": "com.example.flutter_application_1"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDKR74wy3uIaGNQg6MLAw7oZtxKCsFRWRo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
